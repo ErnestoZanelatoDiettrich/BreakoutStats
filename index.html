@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Breakout Statistics – MM2 Values</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07070d;
+  --surface:#0f0f1a;
+  --surface2:#161625;
+  --surface3:#1e1e30;
+  --border:#2a2a40;
+  --red:#e63946;
+  --red-glow:rgba(230,57,70,.25);
+  --gold:#f4a261;
+  --gold-dim:rgba(244,162,97,.15);
+  --green:#2ecc71;
+  --orange:#f39c12;
+  --blue:#3498db;
+  --text:#e8e8f0;
+  --muted:#8888aa;
+  --radius:10px;
+  --sidebar:260px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;overflow-x:hidden}
+
+/* ── SIDEBAR ── */
+#sidebar{
+  width:var(--sidebar);min-height:100vh;background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  position:fixed;top:0;left:0;z-index:100;
+  transition:transform .3s ease;
+}
+#sidebar-header{
+  padding:24px 20px 16px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:12px;
+}
+#sidebar-logo{
+  width:38px;height:38px;border-radius:50%;
+  border:2px solid var(--red);
+  object-fit:cover;
+}
+#sidebar-title{
+  font-family:'Rajdhani',sans-serif;
+  font-size:17px;font-weight:700;
+  color:var(--text);line-height:1.2;
+}
+#sidebar-sub{font-size:11px;color:var(--muted);letter-spacing:.05em}
+
+#nav{flex:1;padding:16px 12px;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
+.nav-section-label{
+  font-size:10px;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--muted);padding:8px 8px 4px;
+}
+.nav-link{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 12px;border-radius:8px;
+  text-decoration:none;color:var(--muted);
+  font-size:14px;font-weight:500;
+  transition:all .18s ease;cursor:pointer;
+  border:1px solid transparent;
+}
+.nav-link .nav-icon{font-size:16px;width:20px;text-align:center;flex-shrink:0}
+.nav-link:hover,.nav-link.active{
+  background:var(--surface3);color:var(--text);
+  border-color:var(--border);
+}
+.nav-link.active{color:var(--red);}
+.nav-link.active .nav-icon{filter:none}
+
+/* Counter widget in sidebar */
+#counter-widget{
+  margin:auto 0 0;
+  padding:16px;
+  border-top:1px solid var(--border);
+}
+#counter-label{font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+#counter-display{
+  font-family:'JetBrains Mono',monospace;
+  font-size:24px;font-weight:600;
+  color:var(--gold);
+  background:var(--gold-dim);
+  border:1px solid rgba(244,162,97,.3);
+  border-radius:8px;
+  padding:10px 14px;
+  text-align:center;
+  min-height:48px;
+  display:flex;align-items:center;justify-content:center;
+  transition:color .2s,background .2s;
+}
+#counter-display.glow{
+  color:#fff;
+  background:rgba(244,162,97,.3);
+  box-shadow:0 0 18px rgba(244,162,97,.35);
+}
+#counter-clear{
+  margin-top:8px;width:100%;
+  background:var(--surface3);border:1px solid var(--border);
+  color:var(--muted);padding:7px;border-radius:6px;
+  font-size:13px;cursor:pointer;transition:.18s;
+}
+#counter-clear:hover{background:rgba(230,57,70,.15);border-color:var(--red);color:var(--red)}
+
+/* Hamburger */
+#menu-btn{
+  display:none;position:fixed;top:16px;left:16px;z-index:200;
+  background:var(--surface2);border:1px solid var(--border);
+  color:var(--text);padding:9px 12px;font-size:18px;
+  border-radius:8px;cursor:pointer;transition:.18s;
+}
+#menu-btn:hover{background:var(--red);border-color:var(--red)}
+#sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:99}
+
+/* ── MAIN ── */
+#main{
+  flex:1;margin-left:var(--sidebar);
+  display:flex;flex-direction:column;min-height:100vh;
+}
+
+/* ── TOP BAR ── */
+#topbar{
+  position:sticky;top:0;z-index:50;
+  background:rgba(7,7,13,.88);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  padding:14px 28px;
+  display:flex;align-items:center;gap:14px;
+}
+#page-title{
+  font-family:'Rajdhani',sans-serif;
+  font-size:22px;font-weight:700;color:var(--text);
+  white-space:nowrap;
+}
+#search-wrap{flex:1;position:relative;max-width:460px;margin:0 auto}
+#search{
+  width:100%;background:var(--surface2);
+  border:1px solid var(--border);border-radius:8px;
+  color:var(--text);padding:9px 14px 9px 38px;
+  font-size:14px;font-family:'Inter',sans-serif;
+  transition:.18s;
+}
+#search:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 3px var(--red-glow)}
+#search-icon{
+  position:absolute;left:12px;top:50%;transform:translateY(-50%);
+  color:var(--muted);pointer-events:none;font-size:15px;
+}
+#result-count{font-size:12px;color:var(--muted);white-space:nowrap}
+
+/* ── HERO ── */
+#hero{
+  padding:48px 28px 36px;
+  border-bottom:1px solid var(--border);
+  position:relative;overflow:hidden;
+}
+#hero::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 60% 80% at 70% 40%,rgba(230,57,70,.08) 0%,transparent 70%);
+  pointer-events:none;
+}
+#hero-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--red-glow);border:1px solid rgba(230,57,70,.4);
+  border-radius:20px;padding:4px 12px;
+  font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--red);font-weight:600;margin-bottom:14px;
+}
+#hero h1{
+  font-family:'Rajdhani',sans-serif;
+  font-size:clamp(32px,5vw,56px);
+  font-weight:700;letter-spacing:-.5px;
+  line-height:1.1;margin-bottom:14px;
+}
+#hero h1 span{color:var(--red)}
+#hero p{color:var(--muted);font-size:15px;max-width:520px;line-height:1.6;margin-bottom:24px}
+#hero-stats{display:flex;gap:24px;flex-wrap:wrap}
+.hero-stat{
+  display:flex;flex-direction:column;gap:2px;
+}
+.hero-stat-num{
+  font-family:'JetBrains Mono',monospace;
+  font-size:26px;font-weight:600;color:var(--text);
+}
+.hero-stat-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+
+/* ── FILTER BAR ── */
+#filter-bar{
+  padding:14px 28px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+.filter-btn{
+  padding:5px 14px;border-radius:20px;
+  border:1px solid var(--border);
+  background:transparent;color:var(--muted);
+  font-size:12px;font-weight:600;cursor:pointer;
+  transition:.18s;text-transform:uppercase;letter-spacing:.06em;
+  font-family:'Rajdhani',sans-serif;
+}
+.filter-btn:hover{border-color:var(--red);color:var(--red)}
+.filter-btn.active{background:var(--red);border-color:var(--red);color:#fff}
+
+/* ── CONTENT ── */
+#content{padding:28px;flex:1}
+
+/* Tier section */
+.tier-block{margin-bottom:44px}
+.tier-header{
+  display:flex;align-items:center;gap:12px;margin-bottom:18px;
+}
+.tier-name{
+  font-family:'Rajdhani',sans-serif;
+  font-size:20px;font-weight:700;color:var(--text);
+}
+.tier-pill{
+  font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+  background:var(--surface3);border:1px solid var(--border);
+  color:var(--muted);border-radius:20px;padding:2px 10px;
+  font-family:'JetBrains Mono',monospace;
+}
+.tier-divider{flex:1;height:1px;background:var(--border)}
+
+/* Card Grid */
+.card-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(210px,1fr));
+  gap:14px;
+}
+
+/* Item Card */
+.item-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:0;overflow:hidden;
+  transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease;
+  display:flex;flex-direction:column;
+  position:relative;
+  opacity:0;transform:translateY(12px);
+}
+.item-card.visible{opacity:1;transform:translateY(0)}
+.item-card:hover{
+  transform:translateY(-4px);
+  box-shadow:0 12px 32px rgba(0,0,0,.5);
+  border-color:rgba(230,57,70,.4);
+}
+
+/* Card image */
+.card-img-wrap{
+  background:var(--surface2);
+  display:flex;align-items:center;justify-content:center;
+  height:110px;position:relative;overflow:hidden;
+}
+.card-img-wrap img{
+  max-width:80px;max-height:80px;
+  object-fit:contain;
+  filter:drop-shadow(0 4px 12px rgba(0,0,0,.6));
+  transition:transform .22s ease;
+}
+.item-card:hover .card-img-wrap img{transform:scale(1.08)}
+.card-rarity{
+  position:absolute;top:8px;right:8px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;font-weight:600;
+  background:rgba(0,0,0,.6);
+  border:1px solid var(--border);
+  border-radius:4px;padding:2px 6px;
+  color:var(--muted);
+}
+
+/* Card body */
+.card-body{padding:12px 14px;flex:1;display:flex;flex-direction:column;gap:6px}
+.card-name{
+  font-family:'Rajdhani',sans-serif;
+  font-size:16px;font-weight:700;color:var(--text);line-height:1.2;
+}
+.card-origin{
+  font-size:11px;color:var(--muted);line-height:1.4;
+}
+.card-stats{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+
+.stat-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.stat-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.stat-val{
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px;font-weight:600;color:var(--text);
+}
+
+/* Demand bar */
+.demand-bar-wrap{display:flex;align-items:center;gap:8px;margin-top:2px}
+.demand-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+.demand-track{flex:1;height:4px;background:var(--surface3);border-radius:2px;overflow:hidden}
+.demand-fill{height:100%;border-radius:2px;transition:width .6s ease}
+
+/* Stability badge */
+.stability-badge{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:10px;font-weight:600;letter-spacing:.04em;
+  padding:2px 8px;border-radius:4px;align-self:flex-start;margin-top:2px;
+}
+.stab-stable{background:rgba(46,204,113,.1);color:#2ecc71;border:1px solid rgba(46,204,113,.25)}
+.stab-improving{background:rgba(52,152,219,.1);color:#3498db;border:1px solid rgba(52,152,219,.25)}
+.stab-lowering{background:rgba(231,76,60,.1);color:#e74c3c;border:1px solid rgba(231,76,60,.25)}
+.stab-overpaid{background:rgba(243,156,18,.1);color:#f39c12;border:1px solid rgba(243,156,18,.25)}
+.stab-underpaid{background:rgba(243,156,18,.1);color:#e67e22;border:1px solid rgba(243,156,18,.25)}
+.stab-rare{background:rgba(155,89,182,.1);color:#9b59b6;border:1px solid rgba(155,89,182,.25)}
+
+/* Value tag */
+.value-tag{
+  font-family:'JetBrains Mono',monospace;
+  font-size:13px;font-weight:600;color:var(--gold);
+}
+.no-value .value-tag{color:var(--muted)}
+
+/* Card footer – add/remove btns */
+.card-footer{
+  padding:10px 14px;
+  border-top:1px solid var(--border);
+  display:flex;gap:8px;
+}
+.card-btn{
+  flex:1;padding:6px;border-radius:6px;
+  font-size:12px;font-weight:600;font-family:'Rajdhani',sans-serif;
+  letter-spacing:.04em;cursor:pointer;
+  transition:.18s;border:1px solid;
+}
+.card-btn.add{background:rgba(244,162,97,.12);border-color:rgba(244,162,97,.35);color:var(--gold)}
+.card-btn.add:hover{background:rgba(244,162,97,.25);box-shadow:0 0 14px rgba(244,162,97,.2)}
+.card-btn.remove{background:rgba(230,57,70,.1);border-color:rgba(230,57,70,.3);color:var(--red)}
+.card-btn.remove:hover{background:rgba(230,57,70,.22)}
+
+/* ── EMPTY STATE ── */
+#empty-state{
+  display:none;
+  flex-direction:column;align-items:center;justify-content:center;
+  padding:80px 20px;text-align:center;gap:14px;color:var(--muted);
+}
+#empty-state .empty-icon{font-size:48px;opacity:.3}
+#empty-state p{font-size:15px}
+
+/* ── HOME PAGE ── */
+#home-page .cat-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
+  gap:16px;margin-top:24px;
+}
+.cat-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:22px 20px;
+  cursor:pointer;transition:.22s;
+  display:flex;align-items:center;gap:16px;
+}
+.cat-card:hover{
+  border-color:rgba(230,57,70,.5);
+  background:var(--surface2);
+  transform:translateY(-2px);
+  box-shadow:0 8px 24px rgba(0,0,0,.3);
+}
+.cat-icon{font-size:32px;width:50px;text-align:center;flex-shrink:0}
+.cat-info{flex:1}
+.cat-name{
+  font-family:'Rajdhani',sans-serif;
+  font-size:18px;font-weight:700;color:var(--text);
+}
+.cat-desc{font-size:12px;color:var(--muted);margin-top:3px}
+.cat-count{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;color:var(--red);
+}
+.cat-arrow{color:var(--muted);font-size:18px}
+
+/* Update notice */
+.update-notice{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:8px;padding:10px 16px;
+  font-size:13px;color:var(--muted);margin-top:20px;
+}
+.update-dot{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--green);box-shadow:0 0 6px var(--green);
+  flex-shrink:0;
+}
+
+/* ── LEADERBOARD PAGE (Uniques) ── */
+.leaderboard-section{margin-bottom:40px}
+.lb-header{
+  font-family:'Rajdhani',sans-serif;
+  font-size:20px;font-weight:700;margin-bottom:14px;
+  display:flex;align-items:center;gap:10px;
+}
+.lb-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+  gap:12px;
+}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  :root{--sidebar:0px}
+  #sidebar{transform:translateX(-260px);width:260px}
+  #sidebar.open{transform:translateX(0)}
+  #menu-btn{display:block}
+  #sidebar-overlay{display:block;opacity:0;pointer-events:none;transition:opacity .3s}
+  #sidebar-overlay.visible{opacity:1;pointer-events:all}
+  #main{margin-left:0}
+  #topbar{padding-left:56px}
+  #content{padding:16px}
+  #hero{padding:32px 16px 24px}
+  #filter-bar{padding:12px 16px}
+}
+@media(max-width:500px){
+  .card-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+}
+
+/* Animated particles */
+#particles{
+  position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;
+}
+.particle{
+  position:absolute;border-radius:50%;opacity:0;
+  animation:float linear infinite;
+}
+@keyframes float{
+  0%{opacity:0;transform:translateY(100vh) rotate(0)}
+  10%{opacity:.5}
+  90%{opacity:.5}
+  100%{opacity:0;transform:translateY(-60px) rotate(360deg)}
+}
+
+/* transitions for page switching */
+.page{display:none}
+.page.active{display:block}
+
+/* scrollbar */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--red)}
+</style>
+</head>
+<body>
+
+<div id="particles"></div>
+
+<!-- Sidebar -->
+<button id="menu-btn" onclick="toggleSidebar()">☰</button>
+<div id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+<nav id="sidebar">
+  <div id="sidebar-header">
+    <img src="img/Darksword.webp" id="sidebar-logo" alt="Logo">
+    <div>
+      <div id="sidebar-title">Breakout<br>Statistics</div>
+    </div>
+  </div>
+
+  <div id="nav">
+    <div class="nav-section-label">Páginas</div>
+    <a class="nav-link active" data-page="home" onclick="goPage('home')">
+      <span class="nav-icon">🏠</span> Início
+    </a>
+    <div class="nav-section-label">Values</div>
+    <a class="nav-link" data-page="godlies" onclick="goPage('godlies')">
+      <span class="nav-icon">⚔️</span> Godlies
+    </a>
+    <a class="nav-link" data-page="ancients" onclick="goPage('ancients')">
+      <span class="nav-icon">👑</span> Ancients
+    </a>
+    <a class="nav-link" data-page="vintages" onclick="goPage('vintages')">
+      <span class="nav-icon">🏺</span> Vintages
+    </a>
+    <a class="nav-link" data-page="uniques" onclick="goPage('uniques')">
+      <span class="nav-icon">💎</span> Uniques
+    </a>
+    <div class="nav-section-label">Untradables</div>
+    <a class="nav-link" data-page="effects" onclick="goPage('effects')">
+      <span class="nav-icon">✨</span> Effects
+    </a>
+    <a class="nav-link" data-page="powers" onclick="goPage('powers')">
+      <span class="nav-icon">⚡</span> Powers
+    </a>
+  </div>
+
+  <div id="counter-widget">
+    <div id="counter-label">Value Counter</div>
+    <div id="counter-display">0</div>
+    <button id="counter-clear" onclick="clearCounter()">↺ Limpar</button>
+  </div>
+</nav>
+
+<!-- Main -->
+<div id="main">
+  <div id="topbar">
+    <div id="page-title">Início</div>
+    <div id="search-wrap">
+      <span id="search-icon">🔍</span>
+      <input id="search" type="text" placeholder="Buscar item..." oninput="filterItems()">
+    </div>
+    <div id="result-count"></div>
+  </div>
+
+  <!-- Filter bar -->
+  <div id="filter-bar">
+    <button class="filter-btn active" data-filter="all" onclick="setFilter('all',this)">Todos</button>
+    <button class="filter-btn" data-filter="stable" onclick="setFilter('stable',this)">Stable</button>
+    <button class="filter-btn" data-filter="improving" onclick="setFilter('improving',this)">Improving</button>
+    <button class="filter-btn" data-filter="lowering" onclick="setFilter('lowering',this)">Lowering</button>
+    <button class="filter-btn" data-filter="overpaid" onclick="setFilter('overpaid',this)">Overpaid</button>
+    <button class="filter-btn" data-filter="underpaid" onclick="setFilter('underpaid',this)">Underpaid</button>
+  </div>
+
+  <div id="content">
+    <!-- HOME PAGE -->
+    <div id="home-page" class="page active">
+      <div id="hero">
+        <div id="hero-badge">🎮 MM2 · Murder Mystery 2</div>
+        <h1>Breakout <span>Statistics</span></h1>
+        <p>Seu guia definitivo para values, raridades e demanda de itens no MM2. Sempre atualizado, sempre preciso.</p>
+        <div id="hero-stats">
+          <div class="hero-stat">
+            <div class="hero-stat-num" id="stat-total">0</div>
+            <div class="hero-stat-label">Itens</div>
+          </div>
+          <div class="hero-stat">
+            <div class="hero-stat-num" id="stat-cats">6</div>
+            <div class="hero-stat-label">Categorias</div>
+          </div>
+          <div class="hero-stat">
+            <div class="hero-stat-num">87</div>
+            <div class="hero-stat-label">Effects</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding:28px">
+        <div style="font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;color:var(--text)">Explorar categorias</div>
+        <div class="cat-grid" id="cat-grid"></div>
+        <div class="update-notice">
+          <div class="update-dot"></div>
+          <span><strong style="color:var(--text)">Última atualização:</strong> 25 de Junho de 2025 · Novo visual completo</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ITEMS PAGES (one per category) -->
+    <div id="items-page" class="page">
+      <div id="items-container"></div>
+      <div id="empty-state">
+        <div class="empty-icon">🔎</div>
+        <p>Nenhum item encontrado</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = {"godlies":[{"section":"Tier 3","name":"Traveller's gun","image":"TravelerGun.webp","value":"2000","demand":"6","stability":"Underpaid [2000-1500]","rarity":"4","origin":"Halloween box 2023","stability_label":"underpaid","value_num":2000},{"section":"Tier 3","name":"Evergun","image":"Evergun.webp","value":"1500","demand":"5","stability":"Underpaid [1500-1250]","rarity":"4","origin":"Christmas gifts 2023","stability_label":"underpaid","value_num":1500},{"section":"Tier 3","name":"Turkey","image":"Turkey_2023.webp","value":"1000","demand":"5","stability":"Stable","rarity":"3","origin":"Thanksgiving 2023 item pack","stability_label":"stable","value_num":1000},{"section":"Tier 3","name":"Evergreen","image":"Evergreen.webp","value":"800","demand":"5","stability":"Lowering [800-775]","rarity":"3","origin":"Christmas box 2023","stability_label":"lowering","value_num":800},{"section":"Tier 2","name":"Blossom","image":"BlossomGun.webp","value":"650","demand":"6","stability":"Doing well [650-700]","rarity":"3","origin":"Valentines 2023 item pack","stability_label":"improving","value_num":650},{"section":"Tier 2","name":"Sakura","image":"Sakura.webp","value":"640","demand":"6","stability":"Doing well [640-690]","rarity":"3","origin":"Valentines 2023 item pack","stability_label":"improving","value_num":640},{"section":"Tier 2","name":"Bauble","image":"2024Bauble.webp","value":"600","demand":"6","stability":"Stable","rarity":"3","origin":"Christmas gifts 2024","stability_label":"stable","value_num":600},{"section":"Tier 2","name":"Constellation","image":"2024Constellation.webp","value":"575","demand":"5","stability":"Stable","rarity":"3","origin":"Christmas box 2024","stability_label":"stable","value_num":575},{"section":"Tier 2","name":"Darkshot","image":"Darkshot.webp","value":"500","demand":"6","stability":"Improving [500-575]","rarity":"3","origin":"Halloween 2023 item pack","stability_label":"improving","value_num":500},{"section":"Tier 2","name":"Darksword","image":"Darksword.webp","value":"490","demand":"6","stability":"Improving [490-565]","rarity":"3","origin":"Halloween 2023 item pack","stability_label":"improving","value_num":490},{"section":"Tier 2","name":"Vampire's gun","image":"VampiresGun.webp","value":"450","demand":"5","stability":"Stable","rarity":"3","origin":"Halloween box 2024","stability_label":"stable","value_num":450},{"section":"Tier 1","name":"Bat","image":"ZombieBat.webp","value":"250","demand":"4","stability":"Stable","rarity":"3","origin":"Halloween 2022 season (tier 20 zombie)","stability_label":"stable","value_num":250},{"section":"Tier 1","name":"Candy","image":"Updated_Candy.webp","value":"240","demand":"4","stability":"Stable","rarity":"2","origin":"Christmas box 2015 (knife)","stability_label":"stable","value_num":240},{"section":"Tier 1","name":"Rainbow gun","image":"RainbowGun.webp","value":"220","demand":"4","stability":"Stable","rarity":"2","origin":"Easter 2023 item pack","stability_label":"stable","value_num":220},{"section":"Tier 1","name":"Rainbow","image":"RainbowKnife.webp","value":"215","demand":"4","stability":"Stable","rarity":"2","origin":"Easter 2023 item pack","stability_label":"stable","value_num":215},{"section":"Tier 1","name":"Flora","image":"Flora_Gun.webp","value":"200","demand":"4","stability":"Overpaying [200-300]","rarity":"3","origin":"Easter 2025 item pack","stability_label":"overpaid","value_num":200},{"section":"Tier 1","name":"Bloom","image":"Bloom_Knife.webp","value":"200","demand":"4","stability":"Overpaying [200-300]","rarity":"3","origin":"Easter 2025 item pack","stability_label":"overpaid","value_num":200},{"section":"Tier 1","name":"Heartblade","image":"HeartBlade.webp","value":"175","demand":"5","stability":"Overpaid [175-190]","rarity":"2","origin":"Valentines 2021 item pack","stability_label":"overpaid","value_num":175},{"section":"Tier 1","name":"Flowerwood gun","image":"Flowerwoodgun.webp","value":"160","demand":"3","stability":"Stable","rarity":"2","origin":"Easter 2024 item pack","stability_label":"stable","value_num":160},{"section":"Tier 1","name":"Flowerwood","image":"Flowerwood.webp","value":"155","demand":"3","stability":"Stable","rarity":"2","origin":"Easter 2024 item pack","stability_label":"stable","value_num":155},{"section":"Tier 1","name":"Sugar","image":"Sugar_v2.webp","value":"150","demand":"3","stability":"Stable","rarity":"2","origin":"Christmas box 2015 (gun)","stability_label":"stable","value_num":150},{"section":"Tier 1","name":"Ocean","image":"Ocean_gun.webp","value":"140","demand":"3","stability":"Stable","rarity":"2","origin":"Summer 2023 item pack","stability_label":"stable","value_num":140},{"section":"Tier 1","name":"Waves","image":"Waves_knife.webp","value":"135","demand":"3","stability":"Stable","rarity":"2","origin":"Summer 2023 item pack","stability_label":"stable","value_num":135},{"section":"Tier 1","name":"Soul","image":"SoulGun.webp","value":"120","demand":"3","stability":"Stable","rarity":"2","origin":"Halloween 2024 item pack","stability_label":"stable","value_num":120},{"section":"Tier 1","name":"Spirit","image":"SpiritKnife.png.webp","value":"115","demand":"3","stability":"Stable","rarity":"2","origin":"Halloween 2024 item pack","stability_label":"stable","value_num":115},{"section":"Tier 1","name":"Borealis","image":"2024Borealis.webp","value":"100","demand":"2","stability":"Stable","rarity":"2","origin":"Christmas 2024 item pack","stability_label":"stable","value_num":100},{"section":"Tier 1","name":"Australis","image":"2024Australis.webp","value":"95","demand":"2","stability":"Stable","rarity":"2","origin":"Christmas 2024 item pack","stability_label":"stable","value_num":95},{"section":"Tier 1","name":"Swirly gun","image":"SwirlGun.webp","value":"80","demand":"3","stability":"Doing well [80-85]","rarity":"2","origin":"Christmas box 2021","stability_label":"improving","value_num":80},{"section":"Tier 1","name":"Luger","image":"LugerUpdated.webp","value":"80","demand":"3","stability":"Stable","rarity":"2","origin":"Gun box #1 (shop)","stability_label":"stable","value_num":80},{"section":"Tier 1","name":"Red luger","image":"Red_Luger.webp","value":"75","demand":"3","stability":"Doing well [75-85]","rarity":"2","origin":"Christmas 2015 (crafting)","stability_label":"improving","value_num":75},{"section":"Tier 1","name":"Candleflame","image":"Candleflame.webp","value":"75","demand":"3","stability":"Stable","rarity":"2","origin":"Halloween box 2021","stability_label":"stable","value_num":75},{"section":"Tier 1","name":"Elderwood blade","image":"ElderwoodBlade.webp","value":"70","demand":"3","stability":"Doing well [80-85]","rarity":"3","origin":"Christmas box 2022","stability_label":"improving","value_num":70},{"section":"Tier 1","name":"Makeshift","image":"Makeshift.webp","value":"70","demand":"3","stability":"Stable","rarity":"3","origin":"Halloween 2022 season (tier 20 survivor)","stability_label":"stable","value_num":70},{"section":"Tier 1","name":"Iceblaster","image":"Iceblaster.webp","value":"70","demand":"3","stability":"Stable","rarity":"2","origin":"Christmas box 2020","stability_label":"stable","value_num":70},{"section":"Tier 1","name":"Darkbringer","image":"DarkbringerUpdated.webp","value":"65","demand":"3","stability":"Stable","rarity":"2","origin":"Mistery box #2 (shop)","stability_label":"stable","value_num":65},{"section":"Tier 1","name":"Elderwood revolver","image":"Elderwood_Revolver.webp","value":"65","demand":"3","stability":"Stable","rarity":"2","origin":"Halloween box 2019","stability_label":"stable","value_num":65},{"section":"Tier 1","name":"Lightbringer","image":"LightbringerUpdated.webp","value":"60","demand":"2","stability":"Stable","rarity":"2","origin":"Mistery box #2 (shop)","stability_label":"stable","value_num":60},{"section":"Tier 1","name":"Phantom","image":"Phantom2022.webp","value":"60","demand":"3","stability":"Improving [60-80]","rarity":"2","origin":"Halloween 2022 item pck","stability_label":"improving","value_num":60},{"section":"Tier 1","name":"Spectre","image":"Spectre.webp","value":"60","demand":"3","stability":"Improving [60-80]","rarity":"2","origin":"Halloween 2022 item pack","stability_label":"improving","value_num":60},{"section":"Tier 1","name":"Pearlshine","image":"Pearlshine.webp","value":"55","demand":"2","stability":"Stable","rarity":"2","origin":"Summer 2024 item pack","stability_label":"stable","value_num":55},{"section":"Tier 1","name":"Pearl","image":"Pearl.webp","value":"50","demand":"2","stability":"Stable","rarity":"2","origin":"Summer 2024 item pack","stability_label":"stable","value_num":50},{"section":"Tier 1","name":"Swirly blade","image":"SwirlyBlade.webp","value":"50","demand":"2","stability":"Stable","rarity":"3","origin":"Christmas gifts 2024","stability_label":"stable","value_num":50},{"section":"Tier 1","name":"Green luger","image":"Green_Luger.webp","value":"50","demand":"2","stability":"Doing well [50-70]","rarity":"2","origin":"Christmas 2015 (crafting)","stability_label":"improving","value_num":50},{"section":"Tier 1","name":"Blaster","image":"Png_28.webp","value":"45","demand":"2","stability":"Stable","rarity":"2","origin":"Futuristic item pack","stability_label":"stable","value_num":45},{"section":"Tier 1","name":"Virtual","image":"Virtual_improved.webp","value":"40","demand":"2","stability":"Stable","rarity":"2","origin":"Futuristic item pack","stability_label":"stable","value_num":40},{"section":"Tier 1","name":"Plasmabeam","image":"Plasmabeam_improved.webp","value":"40","demand":"2","stability":"Stable","rarity":"2","origin":"Plasma item pack","stability_label":"stable","value_num":40},{"section":"Tier 1","name":"Plasmablade","image":"Plasmablade_improved.webp","value":"40","demand":"2","stability":"Stable","rarity":"2","origin":"Plasma item pack","stability_label":"stable","value_num":40},{"section":"Tier 1","name":"Icebeam","image":"IceBeam.webp","value":"35","demand":"2","stability":"Stable","rarity":"2","origin":"Christmas 2021 item pack","stability_label":"stable","value_num":35},{"section":"Tier 1","name":"Hallowgun","image":"5877089721.webp","value":"35","demand":"2","stability":"Stable","rarity":"2","origin":"Halloween box 2020","stability_label":"stable","value_num":35},{"section":"Tier 1","name":"Iceflake","image":"IceFlake.webp","value":"35","demand":"2","stability":"Stable","rarity":"2","origin":"Christmas 2021 item pack","stability_label":"stable","value_num":35},{"section":"Tier 1","name":"Nightblade","image":"NightBladeUpdated.webp","value":"35","demand":"3","stability":"Doing well [35-40]","rarity":"2","origin":"Shadow item pack","stability_label":"improving","value_num":35},{"section":"Tier 1","name":"Amerilaser","image":"Png_29.webp","value":"30","demand":"2","stability":"Stable","rarity":"2","origin":"American item pack","stability_label":"stable","value_num":30},{"section":"Tier 1","name":"Old glory","image":"OldGloryUpdatedV2.webp","value":"30","demand":"2","stability":"Stable","rarity":"2","origin":"American item pack","stability_label":"stable","value_num":30},{"section":"Tier 1","name":"Laser","image":"LaserUpdated.webp","value":"30","demand":"2","stability":"Stable","rarity":"2","origin":"Gun box #3 (shop)","stability_label":"stable","value_num":30},{"section":"Tier 1","name":"Shark","image":"Shark.webp","value":"30","demand":"2","stability":"Stable","rarity":"2","origin":"Gun box #2 (shop)","stability_label":"stable","value_num":30},{"section":"Tier 1","name":"Cookiecane","image":"Cookiecane.webp","value":"25","demand":"2","stability":"Underpaying [25-20]","rarity":"3","origin":"Christmas box 2022","stability_label":"underpaid","value_num":25},{"section":"Tier 1","name":"Gingermint","image":"Gingermint.webp","value":"25","demand":"2","stability":"Underpaying [25-20]","rarity":"3","origin":"Christmas gifts 2022","stability_label":"underpaid","value_num":25},{"section":"Tier 1","name":"Minty","image":"Hdminty.webp","value":"22","demand":"2","stability":"Stable","rarity":"2","origin":"Christmas box 2019","stability_label":"stable","value_num":22},{"section":"Tier 1","name":"Lugercane","image":"LugerCane.webp","value":"22","demand":"2","stability":"Doing well [22-30]","rarity":"2","origin":"Christmas gifts 2019","stability_label":"improving","value_num":22},{"section":"Tier 1","name":"Gingerluger","image":"Ginger_Luger.webp","value":"22","demand":"2","stability":"Doing well [22-30]","rarity":"2","origin":"Christmas 2018 (crafting)","stability_label":"improving","value_num":22},{"section":"Tier 1","name":"Gemstone","image":"Gemstone.webp","value":"22","demand":"2","stability":"Stable","rarity":"2","origin":"Mystery box#1 (shop)","stability_label":"stable","value_num":22},{"section":"Tier 1","name":"Jinglegun","image":"Jinglegun_29.webp","value":"22","demand":"2","stability":"Stable","rarity":"2","origin":"Christmas gifts 2020","stability_label":"stable","value_num":22},{"section":"Tier 1","name":"Vampire's edge","image":"Vampiresedge.webp","value":"22","demand":"2","stability":"Improving [22-35]","rarity":"2","origin":"Halloween 2020 item pack","stability_label":"improving","value_num":22},{"section":"Tier 1","name":"Pixel","image":"PixelUpdatedV2.webp","value":"20","demand":"2","stability":"Stable","rarity":"2","origin":"8-bit item pack","stability_label":"stable","value_num":20},{"section":"Tier 1","name":"Bioblade","image":"Mm2bioblade.webp","value":"20","demand":"2","stability":"Improving [20-35]","rarity":"2","origin":"Bioblade item pack","stability_label":"improving","value_num":20},{"section":"Tier 1","name":"Eternalcane","image":"Eternal_Cane.webp","value":"20","demand":"2","stability":"Stable","rarity":"2","origin":"MM2 promotion code","stability_label":"stable","value_num":20},{"section":"Tier 1","name":"Gingerblade","image":"Gingerblade_improved.webp","value":"20","demand":"2","stability":"Stable","rarity":"2","origin":"Christmas box 2018","stability_label":"stable","value_num":20},{"section":"Tier 1","name":"Battle Axe II","image":"BattleAxe2.2.webp","value":"20","demand":"2","stability":"Stable","rarity":"2","origin":"Halloween 2018 season (tier 100)","stability_label":"stable","value_num":20},{"section":"Tier 1","name":"Nebula","image":"NebulaUpdated2.webp","value":"20","demand":"2","stability":"Stable","rarity":"2","origin":"Nebula item pack","stability_label":"stable","value_num":20},{"section":"Tier 0","name":"Hallow's edge","image":"HallowEdgeUpdated.webp","value":"18","demand":"2","stability":"Stable","rarity":"2","origin":"Halloween box 2016","stability_label":"stable","value_num":18},{"section":"Tier 0","name":"Hallow's blade","image":"Hallowsblade.webp","value":"18","demand":"2","stability":"Stable","rarity":"2","origin":"Halloween 2017 shop","stability_label":"stable","value_num":18},{"section":"Tier 0","name":"Deathshard","image":"Deathshard_Updated.webp","value":"18","demand":"2","stability":"Stable","rarity":"2","origin":"Knife box#1 (shop)","stability_label":"stable","value_num":18},{"section":"Tier 0","name":"Heat","image":"Heatv2.webp","value":"18","demand":"2","stability":"Stable","rarity":"2","origin":"Rainbow box (shop)","stability_label":"stable","value_num":18},{"section":"Tier 0","name":"Tides","image":"Tidesv2.webp","value":"18","demand":"2","stability":"Stable","rarity":"2","origin":"Knife box#5 (shop)","stability_label":"stable","value_num":18},{"section":"Tier 0","name":"Fang","image":"FangUpdated.webp","value":"18","demand":"2","stability":"Stable","rarity":"2","origin":"Knife box#2 (shop)","stability_label":"stable","value_num":18},{"section":"Tier 0","name":"Slasher","image":"Slasher.webp","value":"18","demand":"2","stability":"Stable","rarity":"2","origin":"Knife box#4 (shop)","stability_label":"stable","value_num":18},{"section":"Tier 0","name":"Frostsaber","image":"Frostsaber.webp","value":"17","demand":"2","stability":"Stable","rarity":"2","origin":"Christmas 2017 shop","stability_label":"stable","value_num":17},{"section":"Tier 0","name":"Xmas","image":"Xmas_improved.webp","value":"17","demand":"1","stability":"Stable","rarity":"2","origin":"Knife box#4 (shop)","stability_label":"stable","value_num":17},{"section":"Tier 0","name":"Pumpking","image":"Pumpking_improved.webp","value":"16","demand":"1","stability":"Stable","rarity":"2","origin":"Halloween box 2017","stability_label":"stable","value_num":16},{"section":"Tier 0","name":"Spider","image":"Spider_2.webp","value":"15","demand":"1","stability":"Stable","rarity":"2","origin":"Halloween 2015 (bingo)","stability_label":"stable","value_num":15},{"section":"Tier 0","name":"Chill","image":"ChillUpdated4.webp","value":"15","demand":"1","stability":"Stable","rarity":"2","origin":"Christmas 2015 (crafting)","stability_label":"stable","value_num":15},{"section":"Tier 0","name":"Battle Axe I","image":"Battleaxe_improved.webp","value":"12","demand":"1","stability":"Stable","rarity":"2","origin":"Halloween 2017 item pack","stability_label":"stable","value_num":12},{"section":"Tier 0","name":"Ice Shard","image":"IceShard.webp","value":"12","demand":"1","stability":"Stable","rarity":"2","origin":"Christmas 2017 item pack","stability_label":"stable","value_num":12},{"section":"Tier 0","name":"Handsaw","image":"Handsaw_Png.webp","value":"12","demand":"1","stability":"Stable","rarity":"2","origin":"Christmas 2015 (crafting)","stability_label":"stable","value_num":12},{"section":"Tier 0","name":"Boneblade","image":"Boneblade.webp","value":"12","demand":"1","stability":"Stable","rarity":"2","origin":"Halloween box 2018","stability_label":"stable","value_num":12},{"section":"Tier 0","name":"Saw","image":"Saw.webp","value":"10","demand":"1","stability":"Stable","rarity":"2","origin":"Knife box#3","stability_label":"stable","value_num":10},{"section":"Tier 0","name":"Ice Dragon","image":"IceDragonUpdated.webp","value":"10","demand":"1","stability":"Stable","rarity":"2","origin":"Christmas 2016 shop","stability_label":"stable","value_num":10},{"section":"Tier 0","name":"Snowflake","image":"Snowflake.webp","value":"10","demand":"1","stability":"Stable","rarity":"2","origin":"Christmas 2017 shop","stability_label":"stable","value_num":10},{"section":"Tier 0","name":"Winter's edge","image":"WinterEdge.webp","value":"10","demand":"1","stability":"Stable","rarity":"2","origin":"Christmas box 2017","stability_label":"stable","value_num":10},{"section":"Tier 0","name":"Flames","image":"FlamesUpdated.webp","value":"10","demand":"1","stability":"Stable","rarity":"2","origin":"Old crafting","stability_label":"stable","value_num":10},{"section":"Tier 0","name":"Ghostblade","image":"Ghostbladev2.webp","value":"10","demand":"1","stability":"Stable","rarity":"2","origin":"Halloween 2019 item pack","stability_label":"stable","value_num":10},{"section":"Tier 0","name":"Plismatic","image":"PrismaticUpdated2.webp","value":"8","demand":"1","stability":"Stable","rarity":"2","origin":"Plismatic item pack","stability_label":"stable","value_num":8},{"section":"Tier 0","name":"Eggblade","image":"Eggblade_improved.webp","value":"8","demand":"1","stability":"Stable","rarity":"2","origin":"Easter 2021 item pack","stability_label":"stable","value_num":8},{"section":"Tier 0","name":"Peppermint","image":"Peppermint_Knife.webp","value":"8","demand":"1","stability":"Stable","rarity":"2","origin":"Christmas 2020 item pack","stability_label":"stable","value_num":8},{"section":"Tier 0","name":"Eternal IV","image":"Eternal_IIII.webp","value":"8","demand":"1","stability":"Stable","rarity":"2","origin":"Shop promotion","stability_label":"stable","value_num":8},{"section":"Tier 0","name":"Eternal III","image":"Eternal_III.webp","value":"8","demand":"1","stability":"Stable","rarity":"2","origin":"Shop promotion","stability_label":"stable","value_num":8},{"section":"Tier 0","name":"Cookieblade","image":"Cookieblade_29.webp","value":"8","demand":"1","stability":"Stable","rarity":"2","origin":"Christmas 2020 item pack","stability_label":"stable","value_num":8},{"section":"Tier 0","name":"Eternal II","image":"Eternal_2.webp","value":"8","demand":"1","stability":"Stable","rarity":"2","origin":"Shop promotion","stability_label":"stable","value_num":8},{"section":"Tier 0","name":"Eternal I","image":"EternalUpdated.webp","value":"8","demand":"1","stability":"Stable","rarity":"2","origin":"Shop promotion","stability_label":"stable","value_num":8},{"section":"Garbage tier","name":"Seer","image":"Seer.webp","value":"5","demand":"1","stability":"Stable","rarity":"2","origin":"Crafting","stability_label":"stable","value_num":5},{"section":"Garbage tier","name":"Red seer","image":"Redseer.webp","value":"2","demand":"0.5","stability":"Stable","rarity":"1","origin":"Chroma crafting","stability_label":"stable","value_num":2},{"section":"Garbage tier","name":"Blue seer","image":"blueseer.webp","value":"2","demand":"0.5","stability":"Stable","rarity":"1","origin":"Chroma crafting","stability_label":"stable","value_num":2},{"section":"Garbage tier","name":"Orange seer","image":"Orangeseer.webp","value":"2","demand":"0.5","stability":"Stable","rarity":"1","origin":"Chroma crafting","stability_label":"stable","value_num":2},{"section":"Garbage tier","name":"Yellow seer","image":"Yellowseer.webp","value":"2","demand":"0.5","stability":"Stable","rarity":"1","origin":"Chroma crafting","stability_label":"stable","value_num":2},{"section":"Garbage tier","name":"Purple seer","image":"Purpleseer.webp","value":"2","demand":"0.5","stability":"Stable","rarity":"1","origin":"Chroma crafting","stability_label":"stable","value_num":2}],"ancients":[{"section":"Ancients","name":"Golden Crown","image":"GoldenCrown.webp","value":"150000000","demand":"6","stability":"Very Rare","rarity":"10","origin":"Royal Family","stability_label":"rare","value_num":150000000},{"section":"Ancients","name":"Nik's Scythe","image":"NiksScytheUpdated.webp","value":"100000000","demand":"10","stability":"Extremely precious","rarity":"10","origin":"Gift from Nikilis","stability_label":"rare","value_num":100000000}],"vintages":[{"section":"Tier 1","name":"Ghost","image":"GhostUpdated.webp","value":"15","demand":"2","stability":"Stable","rarity":"2","origin":"MM1 old shop (1200 coins)","stability_label":"stable","value_num":15},{"section":"Tier 1","name":"Blood","image":"Blood_Updated.webp","value":"12","demand":"2","stability":"Stable","rarity":"2","origin":"MM1 old shop (4000 coins)","stability_label":"stable","value_num":12},{"section":"Tier 1","name":"America","image":"99ada3d2ed367aa358c7284dd9c6a13b.webp","value":"10","demand":"1","stability":"Stable","rarity":"2","origin":"MM1 old shop july 4 th (25 cash)","stability_label":"stable","value_num":10},{"section":"Tier 1","name":"Phaser","image":"PhaserUpdated.webp","value":"10","demand":"1","stability":"Stable","rarity":"2","origin":"MM1 old shop (2000 coins)","stability_label":"stable","value_num":10},{"section":"Tier 1","name":"Laser","image":"54798135.webp","value":"8","demand":"1","stability":"Stable","rarity":"2","origin":"MM1 old shop (1200 coins)","stability_label":"stable","value_num":8},{"section":"Tier 1","name":"Prince","image":"Prince_improved.webp","value":"7","demand":"1","stability":"Stable","rarity":"2","origin":"MM1 old shop (2000 coins)","stability_label":"stable","value_num":7},{"section":"Tier 0","name":"Shadow","image":"ShadowUpdated.webp","value":"5","demand":"1","stability":"Stable","rarity":"2","origin":"MM1 old shop (3000 coins)","stability_label":"stable","value_num":5},{"section":"Tier 0","name":"Cowboy","image":"144290769.webp","value":"4","demand":"1","stability":"Stable","rarity":"2","origin":"MM1 old shop (800 coins)","stability_label":"stable","value_num":4},{"section":"Tier 0","name":"Splitter","image":"SplitterRotated.webp","value":"4","demand":"1","stability":"Stable","rarity":"2","origin":"MM1 old shop (800 coins)","stability_label":"stable","value_num":4},{"section":"Tier 0","name":"Golden","image":"GoldenUpdated.webp","value":"2","demand":"1","stability":"Stable","rarity":"2","origin":"MM1 old shop (3500 coins)","stability_label":"stable","value_num":2}],"effects":[{"section":"Tier 0","name":"Radioactive","image":"Bnmmn.webp","rarity class":"Extremely common","rarity":"1","death effect":"Green body","origin":"Permanent in the shop (1600 coins)","stability_label":"stable","value_num":0},{"section":"Tier 0","name":"Ghostify","image":"Gggg.webp","rarity class":"Extremely common","rarity":"1","death effect":"Transparent body (broken)","origin":"Permanent in the shop (2000 coins)","stability_label":"stable","value_num":0},{"section":"Tier 0","name":"Musical","image":"musical effect.webp","rarity class":"Extremely common","rarity":"1","death effect":"-","origin":"Permanent in the shop (2000 coins)","stability_label":"stable","value_num":0},{"section":"Tier 0","name":"Heartify","image":"heartify.webp","rarity class":"Extremely common","rarity":"1","death effect":"Normal body with heart eyes","origin":"Permanent in the shop (2400 coins)","stability_label":"stable","value_num":0},{"section":"Tier 0","name":"Flaming Knife","image":"flaming.webp","rarity class":"Common","rarity":"2","death effect":"Burned body","origin":"Permanent in the shop (4000 coins)","stability_label":"stable","value_num":0},{"section":"Tier 0","name":"Ghost (2024)","image":"Ghosts_2024.webp","rarity class":"Common","rarity":"1","death effect":"-","origin":"Halloween 2024 season (tier 1)","stability_label":"stable","value_num":0},{"section":"Tier 0","name":"Ghosts (2023)","image":"Ghosts_Effect_2023.webp","rarity class":"Common","rarity":"2","death effect":"-","origin":"Halloween 2023 season (tier 1)","stability_label":"stable","value_num":0},{"section":"Tier 0","name":"Stickers (2022)","image":"StickersEffect.webp","rarity class":"Common","rarity":"2","death effect":"-","origin":"Christmas 2022 season (tier 1)","stability_label":"stable","value_num":0},{"section":"Tier 0","name":"Versus","image":"VersusEffect.webp","rarity class":"Common","rarity":"2","death effect":"-","origin":"Halloween 2022 season (tier 1)","stability_label":"stable","value_num":0},{"section":"Tier 0","name":"Snowflake (2021)","image":"SnowflakeE.webp","rarity class":"Common","rarity":"2","death effect":"-","origin":"Christmas 2021 season (tier 1)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Snowy","image":"Snowy_Effect.webp","rarity class":"Common","rarity":"2","death effect":"-","origin":"Christmas 2024 season (tier 10)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Gifts","image":"2024GiftsEffect.webp","rarity class":"Common","rarity":"2","death effect":"-","origin":"Christmas 2024 season (tier 13)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Bat swarm (2024)","image":"Batswarm.webp","rarity class":"Common","rarity":"2","death effect":"-","origin":"Halloween 2024 vampire mode (25 kills being vampire)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Sunbeams","image":"Sunbeams.webp","rarity class":"Common","rarity":"2","death effect":"-","origin":"Summer 2024 season (tier 5)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Flowers","image":"Flower_effect.webp","rarity class":"Common","rarity":"2","death effect":"-","origin":"Easter 2024 season (tier 6)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Swirls","image":"Swirls_effect.webp","rarity class":"Common","rarity":"2","death effect":"-","origin":"Christmas 2023 season (tier 7)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Candies (2023)","image":"Candies_Effect_2023.webp","rarity class":"Uncommon","rarity":"2","death effect":"-","origin":"Halloween 2023 season (tier 9)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Eliteeify","image":"Eliteify_Effect.webp","rarity class":"Uncommon","rarity":"3","death effect":"Black skeleton with red fire","origin":"Elite gamepass (499 robux)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Celestial","image":"2024CelestialEffect.webp","rarity class":"Uncommon","rarity":"3","death effect":"-","origin":"Christmas 2024 season (tier 18)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Vampiric","image":"Vampiric.webp","rarity class":"Uncommon","rarity":"3","death effect":"-","origin":"Halloween 2024 season (tier 14)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Cursed","image":"Cursed.webp","rarity class":"Uncommon","rarity":"3","death effect":"-","origin":"Halloween 2024 season (tier 18)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Jellyfish","image":"Jellyfish.webp","rarity class":"Uncommon","rarity":"3","death effect":"-","origin":"Summer 2024 season (tier 8)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Matrix","image":"Matrix.webp","rarity class":"Uncommon","rarity":"3","death effect":"-","origin":"Easter 2024 hunt (10 rare eggs)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Stars (2023)","image":"Stars_effect.webp","rarity class":"Uncommon","rarity":"3","death effect":"Stars in the body","origin":"Christmas 2023 season (tier 14)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Glowy","image":"Glowy_Effect_2023.webp","rarity class":"Uncommon","rarity":"3","death effect":"-","origin":"Halloween 2023 season (tier 17)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Fireworks","image":"Fireworks_effect.webp","rarity class":"Uncommon","rarity":"3","death effect":"Fireworks in the body","origin":"Christmas 2023 season (tier 18)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Chilly","image":"ChillyEffect.webp","rarity class":"Uncommon","rarity":"3","death effect":"-","origin":"Christmas 2022 season (tier 7)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Minty","image":"Minty_effect.webp","rarity class":"Uncommon","rarity":"3","death effect":"-","origin":"Christmas 2022 season (tier 14)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Arctic","image":"ArcticEffect.webp","rarity class":"Rare","rarity":"3","death effect":"-","origin":"Christmas 2022 season (tier 18)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Floral","image":"Floral_effect.webp","rarity class":"Rare","rarity":"3","death effect":"-","origin":"Summer 2023 season (tier 11)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Traveller's flame","image":"TravelerFlame.webp","rarity class":"Rare","rarity":"3","death effect":"Orange flames in the body","origin":"Halloween 2023 season (tier 27)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Blue flaming knife","image":"BlueFlamingKnife.webp","rarity class":"Rare","rarity":"3","death effect":"Burned body with blue fire","origin":"Permanent in the shop (800 diamonds)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Green flaming knife","image":"greenflaming.webp","rarity class":"Rare","rarity":"3","death effect":"Burned body with green fire","origin":"Permanent in the shop (800 diamonds)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Purple flaming knife","image":"purpleflaming.webp","rarity class":"Rare","rarity":"3","death effect":"Burned body with purple fire","origin":"Permanent in the shop (800 diamonds)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Dual wield","image":"dual.webp","rarity class":"Rare","rarity":"4","death effect":"-","origin":"Permanent in the shop (900 diamonds)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Eletric knife","image":"Electric_New.webp","rarity class":"Rare","rarity":"4","death effect":"Skeleton body","origin":"Permanent in the shop (1000 diamonds)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Knifeception","image":"knifeception.webp","rarity class":"Rare","rarity":"4","death effect":"-","origin":"Permanent in the shop (300 diamonds)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Easter glow","image":"EasterGlow.webp","rarity class":"Rare","rarity":"4","death effect":"-","origin":"Easter 2023 season (tier 5)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Candies (2022)","image":"CE2022.webp","rarity class":"Rare","rarity":"4","death effect":"-","origin":"Halloween 2022 season (tier 8)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Pumpkin (2022)","image":"PumpkinEffect22.webp","rarity class":"Rare","rarity":"4","death effect":"-","origin":"Halloween 2022 season (tier 12)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Toxic","image":"Toxic_Effect.webp","rarity class":"Rare","rarity":"4","death effect":"-","origin":"Halloween 2022 season (tier 16)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Starry","image":"StarryEffect.webp","rarity class":"Rare","rarity":"4","death effect":"-","origin":"Christmas 2021 season (tier 16)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Aurora (2021)","image":"AuroraEffect.webp","rarity class":"Rare","rarity":"4","death effect":"Auroras in the body","origin":"Christmas 2021 season (tier 16)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Aurora lights (2024)","image":"2024AuroraLights.webp","rarity class":"Rare","rarity":"4","death effect":"Auroras boreales","origin":"Christmas 2024 item pack","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Wraith","image":"Wraith.webp","rarity class":"Rare","rarity":"4","death effect":"White smoke","origin":"Halloween 2024 item pack","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Glisten","image":"Glisten.webp","rarity class":"Rare","rarity":"4","death effect":"Blue pearls beams","origin":"Summer 2024 item pack","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Flowerwood","image":"Flowerwood_effect.webp","rarity class":"Rare","rarity":"4","death effect":"-","origin":"Easter 2024 item pack","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Darkswirl","image":"Darkswirl_Effect_2023.webp","rarity class":"Rare","rarity":"4","death effect":"Dark swirl particulars","origin":"Halloween 2023 item pack","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Phantom","image":"PhantomEffect.webp","rarity class":"Rare","rarity":"4","death effect":"Green flames","origin":"Halloween 2021 season (tier 22)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Wraithfire","image":"WraithfireEffect.webp","rarity class":"Rare","rarity":"4","death effect":"Purple flames","origin":"Halloween 2021 season (tier 28)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Flow","image":"Flow_effect.webp","rarity class":"Rare","rarity":"4","death effect":"Water aura","origin":"Summer 2023 item pack","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Rainbow (2023)","image":"Rainbow_Effect.webp","rarity class":"Super rare","rarity":"5","death effect":"Rainbow flames","origin":"Easter 2023 item pack","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Petals","image":"Petals_Effect.webp","rarity class":"Super rare","rarity":"5","death effect":"Sakura petals","origin":"Valentines 2023 item pack","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Plasma","image":"Plasma_effect.webp","rarity class":"Super rare","rarity":"5","death effect":"-","origin":"Plasma item pack","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Ghostly (2022)","image":"GhostlyEffect.webp","rarity class":"Super rare","rarity":"5","death effect":"-","origin":"Halloween 2022 item pack","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Icemagic","image":"icemagic.webp","rarity class":"Super rare","rarity":"5","death effect":"-","origin":"Christmas 2021 item pack","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Batswarm (2020)","image":"Batswarm2.webp","rarity class":"Super rare","rarity":"5","death effect":"-","origin":"Halloween 2020 scary mode","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Ghosts (2020)","image":"Ghost_effect.webp","rarity class":"Super rare","rarity":"5","death effect":"-","origin":"Halloween 2020 season (tier 16)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Hallow's blaze","image":"HBE2020.webp","rarity class":"Super rare","rarity":"5","death effect":"-","origin":"Halloween 2020 scary mode","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Snowfall","image":"Snowfall.webp","rarity class":"Super rare","rarity":"6","death effect":"-","origin":"Christmas 2020 season (tier 7)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Jingle","image":"JingleEffect.webp","rarity class":"Super rare","rarity":"6","death effect":"-","origin":"Christmas 2020 season (tier 13)","stability_label":"stable","value_num":0},{"section":"Tier 1","name":"Frostfire","image":"Frostfire.webp","rarity class":"Super rare","rarity":"6","death effect":"Blue flames","origin":"Christmas 2020 season (tier 17)","stability_label":"stable","value_num":0},{"section":"Tier 4","name":"Vampire","image":"Vampire_Effect.webp","rarity class":"Super rare","rarity":"6","death effect":"Red aura","origin":"Halloween 2020 item pack","stability_label":"stable","value_num":0},{"section":"Tier 4","name":"Candies (2019)","image":"CandiesEffect.webp","rarity class":"Super rare","rarity":"6","death effect":"-","origin":"Halloween 2019 season (tier 8)","stability_label":"stable","value_num":0},{"section":"Tier 4","name":"Poison","image":"Poison_effect.webp","rarity class":"Super rare","rarity":"7","death effect":"Poision particulars","origin":"Halloween 2019 season (tier 8)","stability_label":"stable","value_num":0},{"section":"Tier 4","name":"Doge","image":"DogeEffect_improved.webp","rarity class":"Super rare","rarity":"7","death effect":"Doge body","origin":"Shop effect (removed in april 2019)","stability_label":"stable","value_num":0},{"section":"Tier 4","name":"Frostbite","image":"FBE2019.webp","rarity class":"Super rare","rarity":"7","death effect":"Ice particulars","origin":"Christmas 2019 item pack","stability_label":"stable","value_num":0},{"section":"Tier 4","name":"Ethereal","image":"Ehterealeffect.webp","rarity class":"Super rare","rarity":"7","death effect":"Spectre aura","origin":"Halloween 2019 item pack","stability_label":"stable","value_num":0},{"section":"Tier 4","name":"Common ornament","image":"CommonOrnamentEffect.webp","rarity class":"Ultra rare","rarity":"7","death effect":"-","origin":"Christmas 2018 salvage","stability_label":"stable","value_num":0},{"section":"Tier 4","name":"Uncommon ornament","image":"UncommonOrnamentEffect.webp","rarity class":"Ultra rare","rarity":"7","death effect":"-","origin":"Christmas 2018 salvage","stability_label":"stable","value_num":0},{"section":"Tier 4","name":"Rare ornament","image":"RareOrnamentEffect.webp","rarity class":"Ultra rare","rarity":"7","death effect":"-","origin":"Christmas 2018 salvage","stability_label":"stable","value_num":0},{"section":"Tier 4","name":"Legendary ornament","image":"LegendaryOrnament.webp","rarity class":"Ultra rare","rarity":"7","death effect":"-","origin":"Christmas 2018 salvage","stability_label":"stable","value_num":0},{"section":"Tier 4","name":"Nothern lights","image":"NorthernLights_improved.webp","rarity class":"Ultra rare","rarity":"7","death effect":"-","origin":"Christmas 2018 shop","stability_label":"stable","value_num":0},{"section":"Tier 4","name":"Pumpkin (2017)","image":"PumpkinUpdated.webp","rarity class":"Ultra rare","rarity":"8","death effect":"-","origin":"Halloween 2017 shop","stability_label":"stable","value_num":0},{"section":"Tier 4","name":"Snowflakes (2017)","image":"Snowflakes2017.webp","rarity class":"Ultra rare","rarity":"8","death effect":"-","origin":"Christmas 2017 shop","stability_label":"stable","value_num":0},{"section":"Tier 4","name":"Gingerbread","image":"GingerbreadEffectNew.webp","rarity class":"Ultra rare","rarity":"8","death effect":"-","origin":"Christmas 2017 shop","stability_label":"stable","value_num":0},{"section":"Tier 4","name":"Candy cane","image":"CCE2017.webp","rarity class":"Ultra rare","rarity":"8","death effect":"-","origin":"Christmas 2017 shop","stability_label":"stable","value_num":0},{"section":"Tier 4","name":"Knife wrapper","image":"WrapEffectauPDATED.webp","rarity class":"Ultra rare","rarity":"8","death effect":"-","origin":"Christmas 2017 shop","stability_label":"stable","value_num":0},{"section":"Tier 4","name":"Blizzard","image":"Bliz2017.webp","rarity class":"Extreme rare","rarity":"9","death effect":"Ice and snow particulars","origin":"Christmas 2017 item pack","stability_label":"stable","value_num":0},{"section":"Tier 4","name":"Bats (2017)","image":"Bats2017_improved.webp","rarity class":"Extreme rare","rarity":"9","death effect":"Bats particulars","origin":"Halloween 2017 item pack","stability_label":"stable","value_num":0},{"section":"Tier 4","name":"Snowflakes (2016)","image":"Snowflake_effect.webp","rarity class":"Extreme rare","rarity":"9","death effect":"-","origin":"Christmas 2016 shop","stability_label":"stable","value_num":0},{"section":"Tier 4","name":"Darkfire","image":"darkfire.webp","rarity class":"Extreme rare","rarity":"9","death effect":"Burned body with black fire","origin":"Shadow item pack","stability_label":"stable","value_num":0},{"section":"Tier 5","name":"Bitsplosion","image":"bitsplosion.webp","rarity class":"Extreme rare","rarity":"10","death effect":"Pile of colored bits","origin":"8-bits item pack","stability_label":"stable","value_num":0},{"section":"Tier 5","name":"Gearstorm","image":"gearstorm.webp","rarity class":"Extreme rare","rarity":"10","death effect":"Pile of gears","origin":"Steampunk item pack","stability_label":"stable","value_num":0},{"section":"Tier 5","name":"Monefy","image":"MonifyUpdated.webp","rarity class":"Extreme rare","rarity":"10","death effect":"Money body","origin":"Shop temporarily effect (removed)","stability_label":"stable","value_num":0},{"section":"Tier 5","name":"Rainbow fire","image":"rainbowfire.webp","rarity class":"Extreme rare","rarity":"10","death effect":"Burned body with rainbow fire","origin":"MM2 merchandising offer","stability_label":"stable","value_num":0}],"powers":[{"section":"Powers","name":"Footsteps","image":"FootstepsIcon.webp","ability":"Visible steps","use rate":"20%","price":"free","origin":"December 2014 update","stability_label":"stable","value_num":0},{"section":"Powers","name":"Ninja","image":"NinjaIcon.webp","ability":"Silent knife sound","use rate":"10%","price":"1000 coins or 100 diamonds","origin":"December 2014 update","stability_label":"stable","value_num":0},{"section":"Powers","name":"Sleight","image":"SleightIcon.webp","ability":"Fast throw","use rate":"10%","price":"1000 coins or 100 diamonds","origin":"December 2014 update","stability_label":"stable","value_num":0},{"section":"Powers","name":"Fake gun","image":"FakeGunIcon.webp","ability":"Knife become a fake gun temporarily","cooldown":"30 seconds","use rate":"2%","price":"3000 coins or 400 diamonds","origin":"December 2014 updat","stability_label":"stable","value_num":0},{"section":"Powers","name":"Sprint","image":"Sprint_perk.webp","ability":"50% more speed temporarily when actived","cooldown":"30 seconds","use rate":"15%","price":"3000 coins or 400 diamonds","origin":"March 2020 update","stability_label":"stable","value_num":0},{"section":"Powers","name":"Haste","image":"HasteIcon.webp","ability":"10% more speed when equipped the knife","use rate":"20%","price":"3000 coins or 400 diamonds","origin":"December 2014 update","stability_label":"stable","value_num":0},{"section":"Powers","name":"Trap","image":"Trap_perk.webp","ability":"3 traps to put","cooldown":"2 seconds","use rate":"12%","price":"3000 coins or 400 diamonds","origin":"March 2020 update","stability_label":"stable","value_num":0},{"section":"Powers","name":"Ghost","image":"GhostPower.webp","ability":"Invisible temporarily","cooldown":"30 seconds","use rate":"14%","price":"6000 coins or 800 diamonds","origin":"December 2014 update","stability_label":"stable","value_num":0},{"section":"Powers","name":"X-ray","image":"XrayIcon.webp","ability":"All map vision temporarily","cooldown":"25 seconds","use rate":"15%","price":"6000 coins or 800 diamonds","origin":"December 2014 update","stability_label":"stable","value_num":0},{"section":"Powers","name":"Vampire","image":"","ability":"Became a bat temporarily","cooldown":"30 seconds","use rate":"0%","price":"-","origin":"Halloween 2024 (vampire mode)","stability_label":"stable","value_num":0}],"uniques":[{"section":"Tradable tier","name":"Corrupt","image":"Corrupt_Transparent.webp","value":"675","demand":"6","stability":"Overpaid [675-725]","rarity":"3","origin":"Default knife glitch","stability_label":"overpaid","value_num":675},{"section":"Gold tier trophies","name":"Gold candy","image":"GoldCandy.webp","rarity":"11","owner":"zLordkillerz (account deleted)","origin":"Christmas 2017 leaderboard (1 st place)","stability_label":"stable","value_num":0},{"section":"Gold tier trophies","name":"Gold hallow","image":"GoldHallowUpdated.webp","rarity":"11","owner":"Else8888","origin":"Halloween 2018 leaderboard (1 st place)","stability_label":"stable","value_num":0},{"section":"Gold tier trophies","name":"Gold sugar","image":"GoldSugar.webp","rarity":"11","owner":"d0wnfalling","origin":"Christmas 2018 leaderboard (1 st place)","stability_label":"stable","value_num":0},{"section":"Gold tier trophies","name":"Gold elderwood revolver","image":"GoldElderwood.webp","rarity":"11","owner":"ironjenjin","origin":"Halloween 2019 leaderboard (1 st place)","stability_label":"stable","value_num":0},{"section":"Gold tier trophies","name":"Gold minty","image":"MintyGoldUpdated.webp","rarity":"11","owner":"vFad4d (account deleted)","origin":"Christmas 2019 gift leaderboard (1 st place)","stability_label":"stable","value_num":0},{"section":"Gold tier trophies","name":"Gold logchopper","image":"GoldLogchopper.webp","rarity":"11","owner":"Hippocritical","origin":"Christmas 2019 token leaderboard (1 st place)","stability_label":"stable","value_num":0},{"section":"Gold tier trophies","name":"Gold vampire's edge","image":"GoldVampsEdgeRevamp.webp","rarity":"11","owner":"ironjenjin","origin":"Halloween 2020 leaderboard (1 st place)","stability_label":"stable","value_num":0},{"section":"Gold tier trophies","name":"Gold iceblaster","image":"GoldIceblasterUpdated.webp","rarity":"11","owner":"SimplyALemon","origin":"Christmas 2020 gift leaderboard (1 st place)","stability_label":"stable","value_num":0},{"section":"Gold tier trophies","name":"Gold icebreaker","image":"Golden_Icebreaker.webp","rarity":"11","owner":"Hippocritical","origin":"Christmas 2020 token leaderboard (1 st place)","stability_label":"stable","value_num":0},{"section":"Gold tier trophies","name":"Gold harvester","image":"GoldHarvester.webp","rarity":"11","owner":"Songbreeze15","origin":"Halloween 2021 leaderboard (1 st place)","stability_label":"stable","value_num":0},{"section":"Gold tier trophies","name":"Gold swirly gun","image":"GoldSwirlyGun.webp","rarity":"11","owner":"SimplyALemon","origin":"Christmas 2021 gift leaderboard (1 st place)","stability_label":"stable","value_num":0},{"section":"Gold tier trophies","name":"Gold swirly axe","image":"GoldSwirlyAxe.webp","rarity":"11","owner":"Astropluto","origin":"Christmas 2021  token leaderboard (1 st place)","stability_label":"stable","value_num":0},{"section":"Gold tier trophies","name":"Gold elderwood blade","image":"GoldElderwoodBlade.webp","rarity":"11","owner":"Astropluto","origin":"Halloween 2022 leaderboard (1 st place)","stability_label":"stable","value_num":0},{"section":"Gold tier trophies","name":"Gold icepiercer","image":"Gold-Icepiercer.webp","rarity":"11","owner":"HellishDespair","origin":"Christmas 2022  token leaderboard (1 st place)","stability_label":"stable","value_num":0},{"section":"Gold tier trophies","name":"Gold icecrusher","image":"Gold-Icecrusher.webp","rarity":"11","owner":"SimplyALemon","origin":"Christmas 2022 gift leaderboard (1 st place)","stability_label":"stable","value_num":0},{"section":"Gold tier trophies","name":"Gold traveller's axe","image":"Gold_Traveler.webp","rarity":"11","owner":"StreamSpeed","origin":"Halloween 2023 leaderboard (1 st place)","stability_label":"stable","value_num":0},{"section":"Gold tier trophies","name":"Gold gingerscope","image":"Gold_Gingerscope.webp","rarity":"11","owner":"StreamSpeed","origin":"Christmas 2023 token leaderboard (1 st place)","stability_label":"stable","value_num":0},{"section":"Gold tier trophies","name":"Gold gingerscythe","image":"Golden_Gingerscythe.webp","rarity":"11","owner":"SimplyALemon","origin":"Christmas 2023 gift leaderboard (1 st place)","stability_label":"stable","value_num":0},{"section":"Gold tier trophies","name":"Gold vampire's axe","image":"GoldVampiresAxe.webp","rarity":"11","owner":"semhsr","origin":"Halloween 2024 leaderboard (1 st place)","stability_label":"stable","value_num":0},{"section":"Gold tier trophies","name":"Gold celestial","image":"GoldCelestial.webp","rarity":"11","owner":"SnakeKing0705","origin":"Christmas 2024 token leaderboard (1 st place)","stability_label":"stable","value_num":0},{"section":"Gold tier trophies","name":"Gold constellation","image":"GoldConstellation.webp","rarity":"11","owner":"n9ughty","origin":"Christmas 2024 gift leaderboard (1 st place)","stability_label":"stable","value_num":0},{"section":"Silver tier trophies","name":"Silver candy","image":"Silvercandypicturee.webp","rarity":"11","owner":"DreamfulBella","origin":"Christmas 2017 leaderboard (2 nd place)","stability_label":"stable","value_num":0},{"section":"Silver tier trophies","name":"Silver hallow","image":"Silverhallow.webp","rarity":"11","owner":"Chowinz","origin":"Halloween 2018 leaderboard (2 nd place)","stability_label":"stable","value_num":0},{"section":"Silver tier trophies","name":"Silver sugar","image":"SilverSugar.webp","rarity":"11","owner":"mfdubs","origin":"Christmas 2018 leaderboard (2 nd place)","stability_label":"stable","value_num":0},{"section":"Silver tier trophies","name":"Silver elderwood revolver","image":"SilverElderwood.webp","rarity":"11","owner":"Dheawalker","origin":"Halloween 2019 leaderboard (2 nd place)","stability_label":"stable","value_num":0},{"section":"Silver tier trophies","name":"Silver minty","image":"SilverMinty.webp","rarity":"11","owner":"DreamfulBella","origin":"Christmas 2019 gift leaderboard (2 nd place)","stability_label":"stable","value_num":0},{"section":"Silver tier trophies","name":"Silver logchopper","image":"LogchopperSilver.webp","rarity":"11","owner":"ChrisPatron","origin":"Christmas 2019 token leaderboard (2 nd place)","stability_label":"stable","value_num":0},{"section":"Silver tier trophies","name":"Silver vampire's edge","image":"SilverVampsEdgeRevamp.webp","rarity":"11","owner":"ImFaire","origin":"Halloween 2020 leaderboard (2 nd place)","stability_label":"stable","value_num":0},{"section":"Silver tier trophies","name":"Silver iceblaster","image":"SilverIceblaster.webp","rarity":"11","owner":"LightenAli (account deleted)","origin":"Christmas 2020 gift leaderboard (2 nd place)","stability_label":"stable","value_num":0},{"section":"Silver tier trophies","name":"Silver icebreaker","image":"IcebreakerSilverUpdated.webp","rarity":"11","owner":"ironjenjin","origin":"Christmas 2020 token leaderboard (2 nd place)","stability_label":"stable","value_num":0},{"section":"Silver tier trophies","name":"Silver harvester","image":"SilverHarvester.webp","rarity":"11","owner":"ChrisPatron","origin":"Halloween 2021 leaderboard (2 nd place)","stability_label":"stable","value_num":0},{"section":"Silver tier trophies","name":"Silver swirly gun","image":"SilverSwirlyGun.webp","rarity":"11","owner":"sirehns","origin":"Christmas 2021 gift leaderboard (2 nd place)","stability_label":"stable","value_num":0},{"section":"Silver tier trophies","name":"Silver swirly axe","image":"SilverSwirlyAxe.webp","rarity":"11","owner":"iGoat_t","origin":"Christmas 2021 token leaderboard (2 nd place)","stability_label":"stable","value_num":0},{"section":"Silver tier trophies","name":"Silver elderwood blade","image":"SilverElderwoodBlade.webp","rarity":"11","owner":"MorallyLow","origin":"Halloween 2022 leaderboard (2 nd place)","stability_label":"stable","value_num":0},{"section":"Silver tier trophies","name":"Silver icepiercer","image":"Silver-Icepiercer.webp","rarity":"11","owner":"A_DawnFTW","origin":"Christmas 2022 token leaderboard (2 nd place)","stability_label":"stable","value_num":0},{"section":"Silver tier trophies","name":"Silver icecrusher","image":"Silver-Icecrusher.webp","rarity":"11","owner":"sirehns","origin":"Christmas 2022 gift leaderboard (2 nd place)","stability_label":"stable","value_num":0},{"section":"Silver tier trophies","name":"Silver traveller's axe","image":"Silver_Traveler.webp","rarity":"11","owner":"Slain_xz","origin":"Halloween 2023 leaderboard (2 nd place)","stability_label":"stable","value_num":0},{"section":"Silver tier trophies","name":"Silver gingerscope","image":"Silverscope.webp","rarity":"11","owner":"Steadfast984O7","origin":"Christmas 2023 token leaderboard (2 nd place)","stability_label":"stable","value_num":0},{"section":"Silver tier trophies","name":"Silver gingerscythe","image":"Silver_Gingerscythe.webp","rarity":"11","owner":"sirehns","origin":"Christmas 2023 gift leaderboard (2 nd place)","stability_label":"stable","value_num":0},{"section":"Silver tier trophies","name":"Silver vampire's axe","image":"SilverVampiresAxe.webp","rarity":"11","owner":"2huYui","origin":"Halloween 2024 leaderboard (2 nd place)","stability_label":"stable","value_num":0},{"section":"Silver tier trophies","name":"Silver celestial","image":"SilverCelestial.webp","rarity":"11","owner":"Mrt_Tiago","origin":"Christmas 2024 token leaderboard (2 nd place)","stability_label":"stable","value_num":0},{"section":"Silver tier trophies","name":"Silver constellation","image":"SilverConstellation.webp","rarity":"11","owner":"fateoftheworldlol","origin":"Christmas 2024 gift leaderboard (2 nd place)","stability_label":"stable","value_num":0},{"section":"Bronze tier trophies","name":"Bronze candy","image":"Bronzecandyy.webp","rarity":"11","owner":"x808z","origin":"Christmas 2017 leaderboard (3 rd place)","stability_label":"stable","value_num":0},{"section":"Bronze tier trophies","name":"Bronze hallow","image":"Bronzehallow.webp","rarity":"11","owner":"Never_Again101","origin":"Halloween 2018 leaderboard (3 rd place)","stability_label":"stable","value_num":0},{"section":"Bronze tier trophies","name":"Bronze sugar","image":"BronzeSugar.webp","rarity":"11","owner":"OverseerGreenEye1","origin":"Christmas 2018 leaderboard (3 rd place)","stability_label":"stable","value_num":0},{"section":"Bronze tier trophies","name":"Bronze elderwood revolver","image":"BronzeElderwood.webp","rarity":"11","owner":"Chowinz","origin":"Halloween 2019 leaderboard (3 rd place)","stability_label":"stable","value_num":0},{"section":"Bronze tier trophies","name":"Bronze minty","image":"BronzeMinty.webp","rarity":"11","owner":"proto_fox","origin":"Christmas 2019 gift leaderboard (3 rd place)","stability_label":"stable","value_num":0},{"section":"Bronze tier trophies","name":"Bronze logchopper","image":"BronzeLog.webp","rarity":"11","owner":"dedpvp","origin":"Christmas 2019 token leaderboard (3 rd place)","stability_label":"stable","value_num":0},{"section":"Bronze tier trophies","name":"Bronze vampire's edge","image":"BronzeVampsEdgeRevamp.webp","rarity":"11","owner":"GalaxyPhoenixFlames","origin":"Halloween 2020 leaderboard (3 rd place)","stability_label":"stable","value_num":0},{"section":"Bronze tier trophies","name":"Bronze iceblaster","image":"BronzeIceblaster.webp","rarity":"11","owner":"aHappyBlaze (account deleted)","origin":"Christmas 2020 gift leaderboard (3 rd place)","stability_label":"stable","value_num":0},{"section":"Bronze tier trophies","name":"Bronze icebreaker","image":"IcebreakerBronzeUpdated.webp","rarity":"11","owner":"Avwwie","origin":"Christmas 2020 token leaderboard (3 rd place)","stability_label":"stable","value_num":0},{"section":"Bronze tier trophies","name":"Bronze harvester","image":"BronzeHarvester.webp","rarity":"11","owner":"dedpvp","origin":"Halloween 2021 leaderboard (3 rd place)","stability_label":"stable","value_num":0},{"section":"Bronze tier trophies","name":"Bronze swirly gun","image":"BronzeSwirlyGun.webp","rarity":"11","owner":"supscapes","origin":"Christmas 2021 gift leaderboard (3 rd place)","stability_label":"stable","value_num":0},{"section":"Bronze tier trophies","name":"Bronze swirly axe","image":"BronzeSwirlyAxe.webp","rarity":"11","owner":"supscapes","origin":"Christmas 2021 token leaderboard (3 rd place)","stability_label":"stable","value_num":0},{"section":"Bronze tier trophies","name":"Bronze elderwood blade","image":"BronzeElderwoodBlade.webp","rarity":"11","owner":"Maliviolent","origin":"Halloween 2022 leaderboard (3 rd place)","stability_label":"stable","value_num":0},{"section":"Bronze tier trophies","name":"Bronze icepiercer","image":"Bronze-Icepiercer.webp","rarity":"11","owner":"StreamSpeed","origin":"Christmas 2022 token leaderboard (3 rd place)","stability_label":"stable","value_num":0},{"section":"Bronze tier trophies","name":"Bronze icecrusher","image":"Bronze-Icecrusher.webp","rarity":"11","owner":"Bmat213","origin":"Christmas 2022 gift leaderboard (3 rd place)","stability_label":"stable","value_num":0},{"section":"Bronze tier trophies","name":"Bronze traveller's axe","image":"Bronze_Traveler.webp","rarity":"11","owner":"semhsr","origin":"Halloween 2023 leaderboard (3 rd place)","stability_label":"stable","value_num":0},{"section":"Bronze tier trophies","name":"Bronze gingerscope","image":"Bronzescope.webp","rarity":"11","owner":"Maliviolent","origin":"Christmas 2023 token leaderboard (3 rd place)","stability_label":"stable","value_num":0},{"section":"Bronze tier trophies","name":"Bronze gingerscythe","image":"Bronze_Gingerscythe.webp","rarity":"11","owner":"luckyloll","origin":"Christmas 2023 gift leaderboard (3 rd place)","stability_label":"stable","value_num":0},{"section":"Bronze tier trophies","name":"Bronze vampire's axe","image":"BronzeVampiresAxe.webp","rarity":"11","owner":"StreamSpeed","origin":"Halloween 2024 leaderboard (3 rd place)","stability_label":"stable","value_num":0},{"section":"Bronze tier trophies","name":"Bronze celestial","image":"BronzeCelestial.webp","rarity":"11","owner":"Walrus8495","origin":"Christmas 2024 token leaderboard (3 rd place)","stability_label":"stable","value_num":0},{"section":"Bronze tier trophies","name":"Bronze constellation","image":"BronzeConstellation.webp","rarity":"11","owner":"CoolBoyAwesome553","origin":"Christmas 2024 gift leaderboard (3 rd place)","stability_label":"stable","value_num":0},{"section":"Top 100 tier trophies","name":"Blue candy","image":"BlueCandyUpdated.webp","rarity":"10","owners":"Click here","origin":"Christmas 2017 leaderboard (1 st -100 th places)","stability_label":"stable","value_num":0},{"section":"Top 100 tier trophies","name":"Red hallow","image":"Red_hallow.webp","rarity":"10","owners":"Click here","origin":"Halloween 2018 leaderboard (1 st -100 th places)","stability_label":"stable","value_num":0},{"section":"Top 100 tier trophies","name":"Blue sugar","image":"BlueSugar.webp","rarity":"10","owners":"Click here","origin":"Christmas 2018 leaderboard (1 st -100 th places)","stability_label":"stable","value_num":0},{"section":"Top 100 tier trophies","name":"Blue elderwood revolver","image":"Blue_Elderwood.webp","rarity":"10","owners":"Coming soon!","origin":"Halloween 2019 leaderboard (1 st -100 th places)","stability_label":"stable","value_num":0},{"section":"Top 100 tier trophies","name":"Blue minty","image":"Blue_minty.webp","rarity":"10","owners":"Coming soon!","origin":"Christmas 2019 gift leaderboard (1 st -100 th places)","stability_label":"stable","value_num":0},{"section":"Top 100 tier trophies","name":"Blue logchopper","image":"BlueLogchopperUpdated.webp","rarity":"10","owners":"Coming soon!","origin":"Christmas 2019 token leaderboard (1 st -100 th places)","stability_label":"stable","value_num":0},{"section":"Top 100 tier trophies","name":"Blue vampire's edge","image":"BlueVampsEdgeRevamp.webp","rarity":"10","owners":"Coming soon!","origin":"Halloween 2020 leaderboard (1 st -100 th places)","stability_label":"stable","value_num":0},{"section":"Top 100 tier trophies","name":"Red iceblaster","image":"Red_Iceblaster.webp","rarity":"10","owners":"Coming soon!","origin":"Christmas 2020 gift leaderboard (1 st -100 th places)","stability_label":"stable","value_num":0},{"section":"Top 100 tier trophies","name":"Red icebreaker","image":"IcebreakerRedUpdated.webp","rarity":"10","owners":"Coming soon!","origin":"Christmas 2020 token leaderboard (1 st -100 th places)","stability_label":"stable","value_num":0},{"section":"Top 100 tier trophies","name":"Blue harvester","image":"BlueHarvester.webp","rarity":"10","owners":"Coming soon!","origin":"Halloween 2021 leaderboard (1 st -100 th places)","stability_label":"stable","value_num":0},{"section":"Top 100 tier trophies","name":"Blue swirly gun","image":"BlueSwirlyGun.webp","rarity":"10","owners":"Coming soon!","origin":"Christmas 2021 gift leaderboard (1 st -100 th places)","stability_label":"stable","value_num":0},{"section":"Top 100 tier trophies","name":"Blue swirly axe","image":"BlueSwirlyAxe.webp","rarity":"10","owners":"Coming soon!","origin":"Christmas 2021 token leaderboard (1 st -100 th places)","stability_label":"stable","value_num":0},{"section":"Top 100 tier trophies","name":"Blue elderwood blade","image":"BlueElderwoodBlade.webp","rarity":"10","owners":"Coming soon!","origin":"Halloween 2022 leaderboard (1 st -100 th places)","stability_label":"stable","value_num":0},{"section":"Top 100 tier trophies","name":"Red icepiercer","image":"Red-Icepiercer.webp","rarity":"10","owners":"Coming soon!","origin":"Christmas 2022 token leaderboard (1 st -100 th places)","stability_label":"stable","value_num":0},{"section":"Top 100 tier trophies","name":"Red icecrusher","image":"Red-Icecrusher.webp","rarity":"10","owners":"Coming soon!","origin":"Christmas 2022 gift leaderboard (1 st -100 th places)","stability_label":"stable","value_num":0},{"section":"Top 100 tier trophies","name":"Red traveller's axe","image":"Red_Traveler.webp","rarity":"10","owners":"Coming soon!","origin":"Halloween 2023 leaderboard (1 st -100 th places)","stability_label":"stable","value_num":0},{"section":"Top 100 tier trophies","name":"Blue gingerscope","image":"Blue_Gingerscope.webp","rarity":"10","owners":"Coming soon!","origin":"Christmas 2023 token leaderboard (1 st -100 th places)","stability_label":"stable","value_num":0},{"section":"Top 100 tier trophies","name":"Blue gingerscythe","image":"Blue_Gingerscythe.webp","rarity":"10","owners":"Coming soon!","origin":"Christmas 2023 gift leaderboard (1 st -100 th places)","stability_label":"stable","value_num":0},{"section":"Top 100 tier trophies","name":"Purple vampire's axe","image":"PurpleVampiresAxe.webp","rarity":"10","owners":"Coming soon!","origin":"Halloween 2024 leaderboard (1 st -100 th places)","stability_label":"stable","value_num":0},{"section":"Top 100 tier trophies","name":"Red celestial","image":"RedCelestial.webp","rarity":"10","owners":"Coming soon!","origin":"Christmas 2024 token leaderboard (1 st -100 th places)","stability_label":"stable","value_num":0},{"section":"Top 100 tier trophies","name":"Red constellation","image":"RedConstellation.webp","rarity":"10","owners":"Coming soon!","origin":"Christmas 2024 gift leaderboard (1 st -100 th places)","stability_label":"stable","value_num":0},{"section":"Special tier","name":"Slouse's clown gun","image":"ClownGunUpdated.webp","value":"priceless * Rarity: 10 * Owner: Slouse * Origin: Gift from Nikilis","rarity":"10 * Owner: Slouse * Origin: Gift from Nikilis","owner":"Slouse","origin":"Gift from Nikilis","stability_label":"stable","value_num":0},{"section":"Special tier","name":"Slouse's clown knife","image":"Clown_improved.webp","value":"priceless * Rarity: 10 * Owner: Slouse * Origin: Gift from Nikilis","rarity":"10 * Owner: Slouse * Origin: Gift from Nikilis","owner":"Slouse","origin":"Gift from Nikilis","stability_label":"stable","value_num":0},{"section":"Promotion tier","name":"Sharkseeker","image":"SharkseekerAccurate.webp","value":"priceless * Rarity: 7 * Origin: Nerf toy code","rarity":"7 * Origin: Nerf toy code","origin":"Nerf toy code","stability_label":"stable","value_num":0},{"section":"Promotion tier","name":"Dartbringer","image":"DartbringerUpdated.webp","value":"priceless * Rarity: 8 * Origin: Nerf toy code","rarity":"8 * Origin: Nerf toy code","origin":"Nerf toy code","stability_label":"stable","value_num":0}]};
+
+const CATEGORIES = {
+  godlies:  {label:'Godlies', icon:'⚔️', desc:'Itens raros e valiosos obtidos em caixas e eventos', color:'#e63946'},
+  ancients: {label:'Ancients', icon:'👑', desc:'Os itens mais preciosos e exclusivos do MM2', color:'#f4a261'},
+  vintages: {label:'Vintages', icon:'🏺', desc:'Itens antigos do MM1 com valor histórico', color:'#9b59b6'},
+  uniques:  {label:'Uniques', icon:'💎', desc:'Corrupts, troféus de torneio e itens únicos', color:'#3498db'},
+  effects:  {label:'Effects', icon:'✨', desc:'87 efeitos de morte – comuns a extremamente raros', color:'#2ecc71'},
+  powers:   {label:'Powers', icon:'⚡', desc:'Habilidades especiais do jogador', color:'#f39c12'},
+};
+
+let currentPage = 'home';
+let currentFilter = 'all';
+let counterVal = 0;
+
+// Particles
+(function initParticles(){
+  const el = document.getElementById('particles');
+  const colors = ['#e63946','#f4a261','#9b59b6','#3498db'];
+  for(let i=0;i<25;i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const sz = Math.random()*4+2;
+    p.style.cssText = `
+      width:${sz}px;height:${sz}px;
+      left:${Math.random()*100}%;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      animation-duration:${Math.random()*20+15}s;
+      animation-delay:${Math.random()*15}s;
+    `;
+    el.appendChild(p);
+  }
+})();
+
+// Build home cat grid
+(function buildHome(){
+  const grid = document.getElementById('cat-grid');
+  let total = 0;
+  Object.entries(CATEGORIES).forEach(([key,cat])=>{
+    const items = DATA[key]||[];
+    total += items.length;
+    const card = document.createElement('div');
+    card.className='cat-card';
+    card.onclick=()=>goPage(key);
+    card.innerHTML=`
+      <div class="cat-icon">${cat.icon}</div>
+      <div class="cat-info">
+        <div class="cat-name">${cat.label}</div>
+        <div class="cat-desc">${cat.desc}</div>
+        <div class="cat-count" style="color:${cat.color}">${items.length} itens</div>
+      </div>
+      <div class="cat-arrow">›</div>
+    `;
+    grid.appendChild(card);
+  });
+  document.getElementById('stat-total').textContent = total;
+})();
+
+function goPage(page){
+  currentPage = page;
+  const search = document.getElementById('search');
+  search.value = '';
+  currentFilter = 'all';
+  document.querySelectorAll('.filter-btn').forEach(b=>{
+    b.classList.toggle('active', b.dataset.filter==='all');
+  });
+
+  // nav
+  document.querySelectorAll('.nav-link').forEach(l=>{
+    l.classList.toggle('active', l.dataset.page===page);
+  });
+
+  // pages
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+
+  if(page==='home'){
+    document.getElementById('home-page').classList.add('active');
+    document.getElementById('page-title').textContent='Início';
+    document.getElementById('filter-bar').style.display='none';
+    document.getElementById('result-count').textContent='';
+    document.getElementById('search-wrap').style.display='none';
+  } else {
+    document.getElementById('items-page').classList.add('active');
+    document.getElementById('filter-bar').style.display='flex';
+    document.getElementById('search-wrap').style.display='block';
+    const cat = CATEGORIES[page];
+    document.getElementById('page-title').textContent = cat ? cat.label : page;
+    renderItems(page);
+  }
+}
+
+function renderItems(cat){
+  const items = DATA[cat]||[];
+  const container = document.getElementById('items-container');
+  container.innerHTML='';
+
+  // Group by section
+  const sections = {};
+  items.forEach(item=>{
+    const s = item.section||'Outros';
+    if(!sections[s]) sections[s]=[];
+    sections[s].push(item);
+  });
+
+  Object.entries(sections).forEach(([sName, sItems])=>{
+    const block = document.createElement('div');
+    block.className='tier-block';
+    block.innerHTML=`
+      <div class="tier-header">
+        <div class="tier-name">${sName}</div>
+        <div class="tier-pill">${sItems.length} itens</div>
+        <div class="tier-divider"></div>
+      </div>
+      <div class="card-grid" data-section="${sName}"></div>
+    `;
+    container.appendChild(block);
+    const grid = block.querySelector('.card-grid');
+    sItems.forEach(item=>grid.appendChild(makeCard(item)));
+  });
+
+  // Animate on scroll
+  setTimeout(()=>{
+    const cards = container.querySelectorAll('.item-card');
+    const obs = new IntersectionObserver((entries)=>{
+      entries.forEach(e=>{
+        if(e.isIntersecting){ e.target.classList.add('visible'); obs.unobserve(e.target); }
+      });
+    },{threshold:.05});
+    cards.forEach(c=>obs.observe(c));
+  },10);
+
+  updateResultCount();
+}
+
+function makeCard(item){
+  const div = document.createElement('div');
+  div.className='item-card';
+  div.dataset.name=(item.name||'').toLowerCase();
+  div.dataset.stability=item.stability_label||'';
+
+  const img = item.image ? `<img src="img/${item.image}" alt="${item.name}" onerror="this.style.display='none'">` : '';
+  const rar = item.rarity ? `<div class="card-rarity">R:${item.rarity}</div>` : '';
+  const hasValue = item.value_num > 0;
+
+  // demand bar
+  const dem = parseInt(item.demand)||0;
+  const demColor = dem>=7?'var(--green)':dem>=4?'var(--gold)':'var(--red)';
+  const demPct = (dem/10)*100;
+  const demBar = dem ? `
+    <div class="demand-bar-wrap">
+      <span class="demand-label">Demand</span>
+      <div class="demand-track"><div class="demand-fill" style="width:${demPct}%;background:${demColor}"></div></div>
+      <span class="stat-val" style="font-size:11px">${dem}/10</span>
+    </div>` : '';
+
+  // stability
+  const stab = item.stability_label||'';
+  const stabIcon = {stable:'●',improving:'▲',lowering:'▼',overpaid:'⚠',underpaid:'↓',rare:'★'}[stab]||'●';
+  const stabTxt = {stable:'Stable',improving:'Improving',lowering:'Lowering',overpaid:'Overpaid',underpaid:'Underpaid',rare:'Very Rare'}[stab]||(item.stability||'');
+  const stabEl = stabTxt ? `<div class="stability-badge stab-${stab}">${stabIcon} ${stabTxt}</div>` : '';
+
+  // value
+  const valueEl = hasValue ? `<div class="stat-row"><span class="stat-label">Value</span><span class="value-tag">${item.value_num.toLocaleString()}</span></div>` :
+    (item.value ? `<div class="stat-row"><span class="stat-label">Value</span><span class="stat-val" style="font-size:11px;color:var(--muted)">${item.value}</span></div>` : '');
+
+  // extra fields for effects/powers
+  let extra = '';
+  if(item['death effect']) extra += `<div class="stat-row"><span class="stat-label">Efeito</span><span class="stat-val" style="font-size:10px;color:var(--muted)">${item['death effect']}</span></div>`;
+  if(item['ability']) extra += `<div class="stat-row"><span class="stat-label">Habilidade</span><span class="stat-val" style="font-size:10px;color:var(--muted)">${item.ability}</span></div>`;
+  if(item['use rate']) extra += `<div class="stat-row"><span class="stat-label">Uso</span><span class="stat-val">${item['use rate']}</span></div>`;
+  if(item['price'] && !hasValue) extra += `<div class="stat-row"><span class="stat-label">Preço</span><span class="stat-val" style="color:var(--gold)">${item.price}</span></div>`;
+  if(item['owner']) extra += `<div class="stat-row"><span class="stat-label">Owner</span><span class="stat-val" style="font-size:10px;color:var(--blue)">${item.owner}</span></div>`;
+
+  // btns only for tradable
+  const btns = hasValue ? `
+    <div class="card-footer">
+      <button class="card-btn add" onclick="addToCounter(${item.value_num})">+ Adicionar</button>
+      <button class="card-btn remove" onclick="removeFromCounter(${item.value_num})">− Remover</button>
+    </div>` : '';
+
+  div.innerHTML = `
+    <div class="card-img-wrap">
+      ${img}
+      ${rar}
+    </div>
+    <div class="card-body">
+      <div class="card-name">${item.name}</div>
+      ${item.origin ? `<div class="card-origin">${item.origin}</div>` : ''}
+      <div class="card-stats">
+        ${valueEl}
+        ${demBar}
+        ${extra}
+        ${stabEl}
+      </div>
+    </div>
+    ${btns}
+  `;
+  return div;
+}
+
+function filterItems(){
+  if(currentPage==='home') return;
+  const q = document.getElementById('search').value.toLowerCase().trim();
+  const cards = document.querySelectorAll('.item-card');
+  let visible = 0;
+  cards.forEach(card=>{
+    const nameMatch = card.dataset.name.includes(q);
+    const stabMatch = currentFilter==='all' || card.dataset.stability===currentFilter;
+    const show = nameMatch && stabMatch;
+    card.style.display = show ? '' : 'none';
+    if(show) visible++;
+  });
+  // hide empty tier blocks
+  document.querySelectorAll('.tier-block').forEach(block=>{
+    const any = [...block.querySelectorAll('.item-card')].some(c=>c.style.display!=='none');
+    block.style.display = any ? '' : 'none';
+  });
+  const empty = document.getElementById('empty-state');
+  empty.style.display = visible===0 ? 'flex' : 'none';
+  updateResultCount(visible, cards.length);
+}
+
+function setFilter(f, btn){
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.toggle('active',b===btn));
+  filterItems();
+}
+
+function updateResultCount(vis, total){
+  const el = document.getElementById('result-count');
+  if(vis===undefined){
+    const cards = document.querySelectorAll('.item-card');
+    el.textContent = cards.length + ' itens';
+  } else {
+    el.textContent = vis+'/'+total+' itens';
+  }
+}
+
+// Counter
+function addToCounter(val){
+  counterVal += val;
+  updateCounter();
+}
+function removeFromCounter(val){
+  counterVal = Math.max(0, counterVal - val);
+  updateCounter();
+}
+function clearCounter(){
+  counterVal = 0;
+  updateCounter();
+}
+function updateCounter(){
+  const el = document.getElementById('counter-display');
+  el.textContent = counterVal.toLocaleString();
+  el.classList.add('glow');
+  setTimeout(()=>el.classList.remove('glow'), 600);
+}
+
+// Sidebar toggle (mobile)
+function toggleSidebar(){
+  const sb = document.getElementById('sidebar');
+  const ov = document.getElementById('sidebar-overlay');
+  sb.classList.toggle('open');
+  ov.classList.toggle('visible');
+}
+
+// Hide filter on home init
+document.getElementById('filter-bar').style.display='none';
+document.getElementById('search-wrap').style.display='none';
+</script>
+</body>
+</html>
